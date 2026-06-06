@@ -1,0 +1,16 @@
+{
+  "name": "tiny-isaac",
+  "version": "6.0.0",
+  "private": true,
+  "description": "AeroCRS GO7 assistant - local preview server",
+  "scripts": {
+    "dev": "BROWSER=./open-in-cursor.sh vite",
+    "dev:server": "vite --open false",
+    "show": "./start-preview.sh",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}
