@@ -9,7 +9,7 @@ Automates **Destination** and **Flight Series** creation in your Passenger Servi
 1. Open Chrome → `chrome://extensions/`
 2. Enable **Developer Mode** (top-right toggle)
 3. Click **Load unpacked**
-4. Select the `pss-bot` folder
+4. Select the `pss-bot-5` folder
 5. The PSS Bot icon will appear in your toolbar
 
 ---
