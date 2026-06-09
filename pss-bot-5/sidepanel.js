@@ -730,11 +730,391 @@ Go to support.aerocrs.com → Submit a request → include your screenshot and d
 - "No results" on search → see the No Results on Flight Search troubleshooting guide
 - Payment failures → check with your payment provider integration`,
 
+'destinations advanced': `**Destinations — Full Configuration Guide**
+
+**Field indicators:**
+- **Red asterisk** = mandatory (Code, Name, Timezone)
+- **Blue asterisk** = unique field — cannot be duplicated across records (e.g. email)
+
+**Cannot delete — only deactivate:** Maintaining database integrity for connected PNRs and flight records.
+
+**Code setup:** Use 3-letter IATA or 4-letter ICAO. If none exists, create an internal code (e.g. PORT1). Cannot be empty.
+
+**Timezone — critical:** All flight timings use the LOCAL time of the airport. A user in Canada booking a Tel Aviv flight must enter Tel Aviv local time. Flight timezone ALWAYS overrides user profile timezone.
+
+**DCS Communication:**
+- **PNL (Passenger Name List)** — send initial passenger list to DCS at set time (e.g. 24 or 48 hours before departure)
+- **ADL (Addition Deletion List)** — updates after PNL for any changes/cancellations. ADL Continuous sends updates right until departure.
+- **Communication method:** Email (free) or SITA/SA address (charged per character)
+
+**GDS/LDS connection override:** Regardless of internal code, the GDS LDS Connection dropdown standardizes the destination for Skyscanner, Kayak, Amadeus, etc.
+
+**Show on Web / CRS Availability:** Controls if destination appears on the website or in the booking system.`,
+
+'father child': `**Father/Child Destination Logic**
+
+Used for non-standard routes such as safari operations or remote airstrips.
+
+**How it works:**
+- A flight is configured from Point A to a **Father** destination
+- Passengers actually book specific **Child** destinations under that father
+- Multiple child destinations can exist under one father
+
+**Accommodation Mandatory (child setting):**
+If checked, the passenger MUST select a hotel or lodge during booking — preventing them being stranded at a remote airstrip without accommodation.
+
+**Child destination settings OVERRIDE standard booking flows.** Child configuration takes precedence over the parent.
+
+**Use case:** Safari airlines, island routes, private airstrip networks.`,
+
+'override logic': `**Complete Override Hierarchy — Every Override in AeroCRS**
+
+Understanding which setting wins over another is critical. Here is every override in the system:
+
+**── PRICING & FEES ──**
+
+1. **Void Policy overrides Cancellation Policy**
+If a cancellation fee is normally 75%, a Void Policy can reduce it to $0 if the cancellation happens within the set void window (e.g. first 60 minutes after booking). Void Policy always wins during its time window.
+
+2. **Branding rules override Class cancellation/amendment rules (until time limit)**
+A fare family/branding can have more flexible amendment or cancellation rules than the class. These branding rules override the class rules — UNTIL a specific time limit (e.g. 24 hours before flight) is reached, at which point the class rules take over.
+
+3. **Similarity level overrides name change penalty**
+If a name change has fewer character differences than the configured similarity threshold (e.g. fixing a typo), the system automatically overrides the penalty and charges nothing. If it exceeds the threshold, the full penalty applies.
+
+4. **Free Pricing overrides all fare prices**
+A user with the Free Pricing permission can manually override any fare or ancillary price to any value including zero, before ticketing.
+
+5. **Maximum deposit limit blocks ticketing (overrides ticket action)**
+If a booking is overpaid beyond the allowed maximum deposit limit, the system BLOCKS ticketing regardless of whether the booking is otherwise complete.
+
+6. **Class-level amendment periods override each other by time**
+Up to 4 amendment periods can be set per class. The closest period to departure takes priority (e.g. period at 24h before departure overrides the 48h period as the flight gets closer).
+
+**── BAGGAGE ──**
+
+7. **Fare baggage overrides Destination baggage**
+Setting a baggage value in a fare overrides the destination default. Setting it to 0 reverts to the destination default.
+
+8. **Branding/Class level overrides Fare level (for included services)**
+The branding family linked to a class defines included baggage — this overrides the fare-level baggage setting for what is shown as "included."
+
+**── VISIBILITY & AVAILABILITY ──**
+
+9. **Flight-level visibility overrides Class-level visibility**
+"Show on Web" and other visibility settings at the flight series level have HIGHER priority than the same settings at the class level.
+
+10. **Fare Sell End date controls availability (overrides flight being active)**
+Even if a flight is active and the flight date is valid, if the fare's Sell End date has passed the fare will NOT show in AVL search — regardless of everything else being correctly configured.
+
+11. **Show (hours) / Expiry (hours) override standard fare visibility**
+Fares with Show or Expiry hours set will only appear or disappear within those windows — overriding the normal fare availability.
+
+12. **Yield show/expire overrides standard fare visibility based on load factor**
+When Caring Yield is configured, the fare appears or disappears based on seat fill percentage — overriding time-based visibility during that load range.
+
+**── TIMEZONES & TIMING ──**
+
+13. **Flight Timezone overrides User Profile Timezone**
+All flight-related processes (STD, STA, booking intervals) operate in the local time of the departure/arrival airports — regardless of where the user is or what their profile timezone is set to.
+
+14. **GMT overrides local timezone for scheduled reports**
+All automated report delivery times are in GMT. Local timezone settings have no effect on report scheduling.
+
+15. **PTL overrides TTL when booking is close to departure**
+If a booking is made very close to the flight time, a shorter PTL (e.g. 1 hour) supersedes the standard TTL (e.g. 48 hours) because the seat is inventory-sensitive.
+
+16. **Website Minimum Booking Interval overrides online bookability**
+Once a flight is within the Min Booking Interval window, it is no longer bookable online — overriding the flight being active and available.
+
+**── DESTINATIONS & ROUTING ──**
+
+17. **Child destination settings override Father/standard booking flows**
+Child destination configurations (like Accommodation Mandatory) take precedence over the parent destination and standard booking flows.
+
+18. **GDS/LDS Connection dropdown overrides internal destination code**
+Regardless of what internal code the airline uses, the GDS/LDS Connection dropdown standardizes the destination for all API and GDS integrations.
+
+**── USERS & PERMISSIONS ──**
+
+19. **"Lock ticket cancellation after check-in" overrides general cancellation rights**
+Once a passenger is checked in or marked as no-show, this setting prevents any cancellation — overriding the user's standard cancel permissions.
+
+20. **PNR lock overrides all other agents' ability to edit**
+Once an agent locks a PNR, no other agent can make changes unless they have the specific override permission.
+
+21. **"Book only direct" permission overrides agent assignment**
+Users with this permission cannot assign bookings to agencies regardless of other settings.
+
+22. **"See all for agents" overrides standard agent fare scheme restrictions**
+This permission forces the system to show all flights and classes to an agent — bypassing their assigned fare scheme restrictions.
+
+23. **"Cancel Past Tickets" permission overrides standard cancellation date limits**
+Without this permission, users cannot cancel PNRs whose service date has already passed.
+
+**── CHECK-IN ──**
+
+24. **Online check-in must close before counter check-in opens**
+If both are open simultaneously, the PSS and DCS may assign the same seat to two different passengers. Online check-in closure must happen first — it overrides the DCS assignment process.
+
+**── GENERAL RULE ──**
+More specific always wins over more general. Closer to the transaction always wins over further away.`,
+
+'permissions': `**User Permissions in AeroCRS**
+
+**Where:** Administration > Users (individual) or Administration > User Groups (group-level)
+
+**4 permission levels per module (The Four-Checkbox Logic):**
+1. **Read** — can see the module in the menu
+2. **New** — can create new records
+3. **Update** — can save changes. If disabled, Save button does not appear.
+4. **Delete** — can remove records (highly restricted)
+
+**Group vs. User-level:**
+- Group permissions control access to entire modules (e.g. restrict user to Check-in module only)
+- User-level permissions = granular control over sensitive actions
+
+**Key individual permissions:**
+- **Cancel pass tickets** — required to cancel non-revenue/staff tickets. Without it, the red X cancel icon does not appear.
+- **Allow split PNR** — required to use the split function
+- **Cancel Past Tickets** — needed to cancel PNRs whose service date has already passed
+- **Free Pricing** — allows agent to manually change any fare to any value including zero before ticketing. Considered dangerous.
+- **Charter Free Pricing** — same as free pricing but for charter operations
+- **Pay at Check-in** — allows booking without immediate payment (VIP/invoiced clients)
+- **Allow validity change** — allows extending ticket validity to unlock a frozen booking
+- **Book only direct** — restricts user from assigning bookings to agencies
+- **See all for agents** — override showing all flights and classes to an agent
+- **Lower class amendments only** — restricts agent to only downgrade class changes
+- **PTL/TTL extension limit** — admins can set max hours agents can extend a PNR time limit`,
+
+'2fa': `**Two-Factor Authentication (2FA) and Security**
+
+**Setup:**
+1. Check "Require two-factor authentication" during user creation
+2. On first login, user scans a QR code using Google Authenticator (or similar)
+3. "User two-factor authentication enabled" is automatically checked once done
+
+**Password requirements:** Minimum 7-8 characters including numbers, one uppercase letter, one special character. Admins can check "Require password change at login" for new users.
+
+**Login lockouts:**
+System tracks "Login attempts." If user is blocked after too many failed attempts, admin must manually reset the "Login attempts" field to zero to restore access.`,
+
+'ptl ttl advanced': `**PTL and TTL — Complete Logic**
+
+**PTL (Payment Time Limit):**
+Measured from the MOMENT OF BOOKING. Minutes the customer has to pay before system auto-deletes the reservation. Example: 10 or 30 minutes for website bookings.
+
+**TTL (Ticket Time Limit):**
+Measured BACKWARD from the flight date. Hours before flight by which booking must be officially ticketed. Primarily used for agencies.
+Agency strategy: agents delay ticketing until just before TTL to allow changes/cancellations without triggering airline penalties.
+
+**PTL overrides TTL close to departure:**
+If booking is made very close to flight time, a shorter PTL supersedes the standard TTL — the seat is inventory-sensitive.
+
+**Ticket Validity (different from TTL):**
+Defined in class settings. How many hours/days after booking a ticket remains active for changes. Once expired, booking is LOCKED.
+
+**Validity Override:** User with "Allow validity change" permission can extend validity date to unlock a frozen booking.`,
+
+'pnr locking': `**PNR Locking**
+
+An agent can lock a PNR to prevent other agents from making changes to it.
+
+**How:** Open PNR > use the Lock PNR function. Other agents see it as locked and cannot edit.
+
+**Override:** Only users with the specific override permission can modify a locked PNR.
+
+**Use case:** Prevents conflicts when multiple agents work on the same booking simultaneously.`,
+
+'name change': `**Name Change Rules and Similarity Logic**
+
+**Similarity Level (the key override):**
+Set in Administration > Users > Company Settings.
+- If name change has fewer character differences than the similarity threshold (e.g. fixing a typo like Shmit to Smith) — system AUTOMATICALLY overrides the penalty and charges nothing.
+- If change exceeds the threshold — system identifies it as a new person and applies the name-change penalty fee.
+
+**Name change hour limit (class setting):** Grace period after ticketing during which name changes are free.
+
+**Allow free name change for agents (class setting):** Lets agency users name-change without any fee.
+
+**Standard name change fee:** Set in Marketing > Classes > Name change fee + fee type.`,
+
+'financial overrides': `**Financial Settings and Overrides**
+
+**Free Pricing:**
+When enabled, agent can click any fare or ancillary and manually change it to any value including zero, before ticketing. Considered dangerous. Also exists as Charter Free Pricing for charter operations.
+
+**Pay at Check-in:**
+Allows confirming a PNR without immediate payment. For VIP customers or invoiced clients. Can be blocked for standard passengers.
+
+**Overpayment and Maximum Deposit Limit:**
+A booking becomes overpaid (negative balance) when a service is cancelled or amended to a cheaper class.
+The Maximum Deposit Limit blocks ticketing if overpaid by more than the allowed limit.
+Example: max deposit = $1, booking overpaid by $1.01 = cannot ticket.
+
+**Open Service:**
+Allows manually adding non-inventory items into a PNR: local taxes, custom fees, special charges.`,
+
+'yield management': `**Yield Management in AeroCRS**
+
+Controls WHEN and HOW fares are shown based on time and seat availability.
+
+**Time-based (Show/Expiry hours in fare settings):**
+- **Show (hours):** Fare only appears in the last X hours before departure. 0 = always shown.
+- **Expiry (hours):** Fare disappears X hours before departure. 0 = never expires.
+- Use case: Last-minute fares, early bird windows
+
+**Load-based (Caring Yield):**
+- **Yield show:** Minimum load factor (%) for fare to appear. Example: 80 = fare only shows after 80% of seats sold.
+- **Yield expire:** Maximum load factor (%) at which fare disappears.
+- Use case: Promo price only appears when plane is mostly empty
+
+**Sales windows:**
+- **Sell Start / Sell End:** Controls when fare is visible for purchase (not when flight operates)
+- Use for early bird promotions or flash sales
+
+**Selling days:** Select specific days of the week on which fare is valid.`,
+
+'charter': `**Charter Flights in AeroCRS**
+
+For one-time flights without full inventory configuration.
+
+**How to create:**
+Use the Charter option instead of regular Flight Series. Creates a one-time point-to-point flight without the full 5-step setup.
+
+**Pricing options:**
+- Per mile calculation: system auto-calculates based on origin/destination coordinates
+- Manual flat rate: use Charter Free Pricing permission to enter any price
+
+**Charter Free Pricing permission:** Similar to standard Free Pricing — allows setting any price manually. Considered dangerous.
+
+**Use case:** Ad-hoc charter operations, private group flights, one-time routes.`,
+
+'database': `**AeroCRS Database Structure**
+
+**Core table relationships:**
+- **PNR** is the central entity — everything connects through it
+- PNR connects to: Passengers, Tickets, Payments (including vouchers, table: LE)
+- **IMV (Inventory)** — every individual service line on a PNR. Connects to FLT (flight) via DST ID.
+- **SRV (Service)** — where pricing is stored. IMV holds the service line; SRV holds the price.
+- **IT (Item Type)** — categorizes services into ~40 types: fly, ancillary, sell-C, discount, etc.
+
+**Report building rule:** Must follow existing database relationships. Cannot connect arbitrary tables.
+Example: to connect Payments to Passengers, link Payments > PNR > Passengers (not directly).
+
+**How to identify table and field names (self-learning):**
+1. Open any page in the system
+2. Right-click on a field > Inspect
+3. Look at the HTML id or name attribute
+4. Prefix = table name (e.g. DST = destinations, USR = users)
+5. Text after = field name (e.g. DST_timezone, USR_name)`,
+
+'reports advanced': `**Reports in AeroCRS — Full Guide**
+
+**4 report categories:** PNR reports, Passenger reports, Payment reports, Invoice reports
+
+**Operational reports:**
+- **Manifest** — complete passenger list for a flight
+- **SSR (Special Service Request)** — passengers needing assistance (wheelchairs, meals) so staff can prepare
+- **Cashier Report** — daily reconciliation of cash and credit card transactions
+
+**Management reports:**
+- **Route Summary** — revenue and passenger counts per route; identifies top-performing flights
+- **Class Availability** — remaining seats in every fare class; used for revenue management
+- **Booking Analysis** — bookings by date, flight, fare class
+
+**How to schedule automated reports:**
+1. Select report type (PNR, Passenger, Payment, Invoice)
+2. Choose delivery: Email or SFTP (external providers like OAG use SFTP)
+3. Set data period (e.g. all services scheduled for tomorrow)
+4. Set frequency (daily, weekly)
+5. Set delivery time in **GMT** (always GMT — overrides all local timezones)
+6. Choose format: CSV, PDF, or both
+7. Save — system sends automatically`,
+
+'cargo': `**Cargo in AeroCRS**
+
+Airlines can manage cargo bookings through the system.
+
+**Station restriction:**
+An agent in Warsaw can ONLY process cargo originating from Warsaw. The station restriction overrides general cargo access — even with the cargo permission enabled, they cannot accept cargo from other stations.
+
+**Cargo permission:** Must be enabled per user under Cargo module permissions.`,
+
+'open service': `**Open Service**
+
+Allows manually adding non-inventory items directly into a PNR.
+
+**What you can add:** Local taxes, custom fees, special charges, any item not in standard inventory.
+
+**How to use:** Open PNR > Open Service button > enter description and price > Save.
+
+**Permission required:** Open Service permission must be enabled for the user.
+
+**Use case:** Airport-specific fees, local taxes not configured in the fare, custom charges for special services.`,
+
+'pnl adl': `**PNL/ADL — Passenger Name List / Addition Deletion List**
+
+Standard airline messaging formats for sharing passenger data with ground handlers, airports, and DCS systems.
+
+**PNL (Passenger Name List):**
+Sent at a set time before departure (e.g. 48 or 24 hours). Contains the complete passenger list at that moment.
+Set timing in: Operations administrations > Destinations > PNL settings.
+
+**ADL (Addition Deletion List):**
+Sent AFTER the PNL for subsequent booking changes. ADL Continuous = updates sent continuously right until departure.
+
+**Communication methods:**
+- Email — free
+- SITA/SA address — secure airline messaging network, charged per character
+
+**Used for:** Ground handlers, airports, government/border systems, codeshare partners, DCS.`,
+
+'check-in sync': `**Check-in Synchronization — Online vs. Airport Counter**
+
+**Critical rule:** Online check-in MUST be closed before airport counter check-in opens.
+
+**Why:** The PSS and external DCS (Departure Control System) may not sync in real time. If both are open simultaneously, two systems could assign the same seat to two different passengers.
+
+**Recommended timing:** Close online check-in approximately 3 hours before departure, then open counter check-in.
+
+**How to open a flight for check-in:** Operations > Flight screen > select flight > click "Open for Check-in"`,
+
+'infant': `**Booking an Infant**
+
+When including an infant on a booking:
+1. Complete the booking with the adult passenger
+2. In passenger details, find the infant passenger
+3. **Manually check the checkbox to attach the infant to a specific adult**
+4. This step is NOT automatic — it must be done manually
+
+**Why it matters:** Infants must be attached to an adult for manifests, safety records, and check-in to work correctly.`,
+
+'mass fare': `**Mass Fare Update — Excel Import/Export**
+
+For bulk fare changes without editing each record individually.
+
+**To UPDATE existing fares:**
+1. Marketing > Fares > Special Export — download current fares as CSV
+2. Modify prices in Excel
+3. Use the Update button to re-import
+4. System uses the **Fair ID column** to identify which records to update — DO NOT delete this column
+
+**To CREATE new fares:**
+1. Download the CSV template
+2. **Delete the Fair ID column entirely**
+3. Fill in new fare data
+4. Use the Upload button
+5. System creates new records
+
+**Key rule:** Fair ID present = UPDATE existing. Fair ID absent = CREATE new.`,
+
+
+// ══════════════════════════════════════════════════
 };
 
 // ══════════════════════════════════════════════════
 //  GUIDED FLOWS
-// ══════════════════════════════════════════════════
 const FLOWS = {
   destination: {
     trigger: t => t.includes('destination') && (t.includes('creat')||t.includes('add')||t.includes('new')||t.includes('how')),
@@ -1017,6 +1397,25 @@ const KB_MAP = [
   [['commission','agent commission','group commission'], 'commission'],
   [['discount','issue discount','apply discount'], 'discount'],
   [['error message','system error','error in system','error screen'], 'error message'],
+  [['father child','child destination','father destination','safari','accommodation mandatory','remote airstrip'], 'father child'],
+  [['override','what overrides','overrides what','priority order','which overrides','void overrides','branding overrides','override logic','override hierarchy','fare override','timezone override','visibility override'], 'override logic'],
+  [['permission','user permission','what permission','need permission','cancel permission','split permission','free pricing','pay at checkin permission','allow split','book only direct','user group','4 checkbox','read new update delete','module access'], 'permissions'],
+  [['2fa','two factor','authentication','google authenticator','qr code','login blocked','login attempt','password requirement','password reset','security setup'], '2fa'],
+  [['ptl ttl','time limit','payment limit','ticket limit','ticket validity','validity override','allow validity','extend validity','pnr expires','booking expires advanced','agency ttl'], 'ptl ttl advanced'],
+  [['pnr lock','lock pnr','locked booking','locked pnr','pnr locked'], 'pnr locking'],
+  [['name change','similarity level','name penalty','typo name','name change fee','similar name','character difference'], 'name change'],
+  [['free pricing','manual price','override price','charter free pricing','overpayment','deposit limit','max deposit','pay checkin','open service financial'], 'financial overrides'],
+  [['branding setup','fare family','comfort plus','light fare','branding override','fare family override'], 'branding'],
+  [['yield','caring yield','load factor','yield management','show hours','expiry hours','last minute fare','early bird','selling days'], 'yield management'],
+  [['charter','one time flight','charter flight','charter pricing','per mile'], 'charter'],
+  [['database','database structure','imv table','srv table','pnr table','flt table','dst table','it table','report relation','database relation'], 'database'],
+  [['infant','book infant','attach infant','infant checkbox','infant adult'], 'infant'],
+  [['adl continuous','pnl timing','dcs communication','sita address','pnl setup'], 'pnl adl'],
+  [['check-in sync','online checkin close','counter checkin','dcs sync','double seat','seat conflict'], 'check-in sync'],
+  [['open service','manual fee','local tax','custom charge','non inventory'], 'open service'],
+  [['cargo station','cargo limit','warsaw cargo','cargo permission'], 'cargo'],
+  [['mass fare','fair id','bulk fare','excel fare','special export','mass update fare'], 'mass fare'],
+  [['destination advanced','red asterisk','blue asterisk','deactivate destination','show on web destination'], 'destinations advanced'],
 ];
 
 function findKB(t) {
@@ -1117,6 +1516,9 @@ function route(text) {
     state = {flow:null, step:0, data:{}};
     lastContext = {kbKey:null, flowField:null, flowName:null};
     return {type:'welcome'};
+  }
+  if (/^(browse|topics|show topics|all topics|topic list|what can you do|what do you know|keywords)$/i.test(t)) {
+    return {type:'topics'};
   }
 
   // ── VAGUE FOLLOW-UP: "what is it?", "why?", "explain more" ────────────
@@ -1225,9 +1627,19 @@ const msgsEl=document.getElementById('msgs'), inpEl=document.getElementById('inp
 
 function scrollBottom(){ setTimeout(()=>{msgsEl.scrollTop=msgsEl.scrollHeight;},50); }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// For user-input text — escapes HTML then applies markdown
 function inline(s){
   return esc(s)
     .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>');
+}
+
+// For trusted KB content — preserves existing <code> tags, only converts markdown
+function inlineKB(s){
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/\*\*(.+?)\*\*/gs,'<b>$1</b>')
     .replace(/`([^`]+)`/g,'<code>$1</code>');
 }
 
@@ -1237,14 +1649,21 @@ function parseMd(text) {
   for(const line of lines){
     const t=line.trim();
     if(!t){html+='<div style="height:6px"></div>';continue;}
-    if(t.startsWith('**') && t.endsWith('**') && !t.slice(2,-2).includes('**')){html+=`<div style="font-size:13.5px;font-weight:600;color:#e6edf3;margin:10px 0 4px">${inline(t)}</div>`;continue;}
+    // Section heading: **text** alone on a line
+    if(t.startsWith('**') && t.endsWith('**') && !t.slice(2,-2).includes('**')){
+      html+=`<div style="font-size:13.5px;font-weight:600;color:#e6edf3;margin:10px 0 4px">${inlineKB(t)}</div>`;continue;
+    }
+    // Bullet
     const bm=t.match(/^[-•]\s+(.+)/);
-    if(bm){html+=`<div style="display:flex;gap:7px;margin:2px 0;font-size:13px;color:#8b949e"><span style="flex-shrink:0;color:#3d444d">›</span><span>${inline(bm[1])}</span></div>`;continue;}
+    if(bm){html+=`<div style="display:flex;gap:7px;margin:2px 0;font-size:13px;color:#8b949e"><span style="flex-shrink:0;color:#3d444d">›</span><span>${inlineKB(bm[1])}</span></div>`;continue;}
+    // Numbered step with bold title
     const nm=t.match(/^(\d+)\.\s+\*\*(.+?)\*\*:?\s*(.*)/);
-    if(nm){html+=`<div style="display:flex;gap:8px;margin:3px 0;font-size:13px"><span style="color:#0a84ff;font-weight:600;flex-shrink:0">${nm[1]}.</span><span><b style="color:#e6edf3">${esc(nm[2])}</b>${nm[3]?': '+inline(nm[3]):''}</span></div>`;continue;}
+    if(nm){html+=`<div style="display:flex;gap:8px;margin:3px 0;font-size:13px"><span style="color:#0a84ff;font-weight:600;flex-shrink:0">${nm[1]}.</span><span><b style="color:#e6edf3">${inlineKB(nm[2])}</b>${nm[3]?': '+inlineKB(nm[3]):''}</span></div>`;continue;}
+    // Numbered step plain
     const nm2=t.match(/^(\d+)\.\s+(.+)/);
-    if(nm2){html+=`<div style="display:flex;gap:8px;margin:3px 0;font-size:13px"><span style="color:#0a84ff;font-weight:600;flex-shrink:0">${nm2[1]}.</span><span>${inline(nm2[2])}</span></div>`;continue;}
-    html+=`<div style="margin-bottom:4px;font-size:13.5px;line-height:1.6">${inline(t)}</div>`;
+    if(nm2){html+=`<div style="display:flex;gap:8px;margin:3px 0;font-size:13px"><span style="color:#0a84ff;font-weight:600;flex-shrink:0">${nm2[1]}.</span><span>${inlineKB(nm2[2])}</span></div>`;continue;}
+    // Regular paragraph
+    html+=`<div style="margin-bottom:4px;font-size:13.5px;line-height:1.6">${inlineKB(t)}</div>`;
   }
   return html;
 }
@@ -1255,11 +1674,11 @@ function buildStepsEl(data){
   const card=document.createElement('div');card.className='steps-card';
   data.steps.forEach((s,i)=>{
     const row=document.createElement('div');row.className='step-row';
-    row.innerHTML=`<div class="snum">${i+1}</div><div class="stxt"><strong>${inline(s.t)}</strong><span>${inline(s.d)}</span></div>`;
+    row.innerHTML=`<div class="snum">${i+1}</div><div class="stxt"><strong>${inlineKB(s.t)}</strong><span>${inlineKB(s.d)}</span></div>`;
     card.appendChild(row);
   });
   wrap.appendChild(card);
-  if(data.tip){const tip=document.createElement('div');tip.className='tip';tip.innerHTML=`💡 ${inline(data.tip)}`;wrap.appendChild(tip);}
+  if(data.tip){const tip=document.createElement('div');tip.className='tip';tip.innerHTML=`💡 ${inlineKB(data.tip)}`;wrap.appendChild(tip);}
   const chips=document.createElement('div');chips.className='chips';chips.style.marginTop='8px';
   const c=document.createElement('div');c.className='chip';c.textContent='← Back to menu';c.onclick=()=>send('hi');chips.appendChild(c);
   wrap.appendChild(chips);
@@ -1311,6 +1730,8 @@ function send(text){
 
     if(r.type==='welcome') {
       showWelcome();
+    } else if(r.type==='topics') {
+      showTopicBrowser();
     } else if(r.type==='question') {
       addBotMsg(`<div class="bubble">${r.text}</div>`);
 
@@ -1365,32 +1786,126 @@ function send(text){
   }, 250+Math.random()*200);
 }
 
-function showWelcome(){
+// ── Topic Browser ─────────────────────────────────────────────
+const TOPICS = [
+  { cat:'⚙️ Setup & Configuration', items:[
+    ['5-step setup process','Explain the 5 steps required before flights appear in AVL'],
+    ['Create a destination','How do I create a new destination?'],
+    ['Destination advanced fields','Explain all destination fields including PNL ADL and GDS connection'],
+    ['Father/Child destinations','What is the father child destination logic?'],
+    ['Service Load','What is a Service Load?'],
+    ['Create a class','How do I create a class?'],
+    ['All class fields','Explain all the fields in the class screen'],
+    ['Create a fare','How do I create a fare?'],
+    ['All fare fields','Explain all the fare fields'],
+    ['Fare types OW RT','Explain the 3 fare types in AeroCRS'],
+    ['Create a flight series','How do I create a flight series?'],
+    ['Brandings Fare families','What are brandings and fare families?'],
+    ['Yield management','How does yield management work in AeroCRS?'],
+  ]},
+  { cat:'📋 Bookings & PNR', items:[
+    ['Book a flight step by step','Walk me through booking a one-way flight step by step'],
+    ['Roundtrip booking','How do I book a roundtrip flight?'],
+    ['PNR explained','What is a PNR?'],
+    ['HN status','What is HN status and how do I fix it?'],
+    ['Split a PNR','How do I split a PNR?'],
+    ['Cannot split fix','Why cant I split a booking?'],
+    ['Cancel and refund','How do I cancel a booking and issue a refund?'],
+    ['Make an amendment','How do I amend a booking?'],
+    ['Name change rules','How do name changes and similarity level work?'],
+    ['Book an infant','How do I book an infant on a flight?'],
+    ['PNR locking','What is PNR locking?'],
+    ['Open Service','What is Open Service in a PNR?'],
+  ]},
+  { cat:'💰 Fares & Pricing', items:[
+    ['Fare types explained','Explain the difference between OW OW/RT combination and RT fare types'],
+    ['Baggage allowance levels','Explain the 3 levels of baggage allowance'],
+    ['Yield management','How does yield management work?'],
+    ['Mass fare update Excel','How do I update fares in bulk using Excel?'],
+    ['Free Pricing permission','What is Free Pricing and how does it work?'],
+    ['Payment options','What payment options are available?'],
+    ['Financial overrides','Explain overpayment max deposit limit and pay at check-in'],
+  ]},
+  { cat:'🔧 System & Permissions', items:[
+    ['Override hierarchy','What overrides what in AeroCRS? Explain the override logic'],
+    ['User permissions','Explain user permissions and the 4-checkbox logic'],
+    ['PTL vs TTL full guide','Explain PTL and TTL in detail including agency strategy and validity override'],
+    ['Two-factor authentication','How do I set up 2FA for a user?'],
+    ['Search bar commands','What are all the search bar commands?'],
+    ['Database structure','Explain the AeroCRS database structure'],
+  ]},
+  { cat:'✈️ Operations', items:[
+    ['AVL flight not showing','Why is my flight not showing in AVL search?'],
+    ['Check-in step by step','How do I do check-in?'],
+    ['Check-in sync online vs counter','Explain the check-in synchronization rule'],
+    ['PNL ADL setup','Explain PNL and ADL and how to set them up'],
+    ['Charter flights','How do charter flights work in AeroCRS?'],
+    ['Cargo station limits','How does cargo station restriction work?'],
+    ['Dashboard','What does the dashboard show?'],
+  ]},
+  { cat:'📊 Reports', items:[
+    ['All report types','Explain all the report types in AeroCRS'],
+    ['Schedule a report','How do I schedule an automated report?'],
+    ['Cashier report','What is the cashier report?'],
+    ['Route summary report','What does the route summary report show?'],
+    ['Class availability report','What is the class availability report?'],
+  ]},
+];
+
+function showTopicBrowser(){
   const w=document.createElement('div');w.className='msg bot';
+  const av=document.createElement('div');av.className='av';av.textContent='AI';
   const body=document.createElement('div');body.className='mbody';
   const bub=document.createElement('div');bub.className='bubble';
-  bub.innerHTML=`Hi! I'm <b>Tiny Isaac</b> 👋<br><br>I know AeroCRS GO7 inside out — every screen, every field, every workflow. Ask me anything or tap a shortcut:`;
+  bub.innerHTML='Browse all topics — tap any to get an instant answer:';
   body.appendChild(bub);
+  TOPICS.forEach(({cat,items})=>{
+    const lbl=document.createElement('div');
+    lbl.style.cssText='font-size:10.5px;font-weight:600;color:#6e7681;text-transform:uppercase;letter-spacing:.08em;margin:11px 0 5px;';
+    lbl.textContent=cat;
+    body.appendChild(lbl);
+    const row=document.createElement('div');row.className='chips';row.style.marginTop='0';
+    items.forEach(([label,q])=>{
+      const c=document.createElement('div');c.className='chip';c.textContent=label;
+      c.onclick=()=>send(q);row.appendChild(c);
+    });
+    body.appendChild(row);
+  });
+  const back=document.createElement('div');back.className='chips';back.style.marginTop='10px';
+  const bc=document.createElement('div');bc.className='chip';
+  bc.style.cssText='color:#0a84ff;border-color:#0a84ff55;';
+  bc.textContent='← Back to home';bc.onclick=()=>send('hi');
+  back.appendChild(bc);body.appendChild(back);
+  w.appendChild(av);w.appendChild(body);msgsEl.appendChild(w);scrollBottom();
+}
+
+function showWelcome(){
+  const w=document.createElement('div');w.className='msg bot';
+  const av=document.createElement('div');av.className='av';av.textContent='AI';
+  const body=document.createElement('div');body.className='mbody';
+  const bub=document.createElement('div');bub.className='bubble';
+  bub.innerHTML="Hi! I'm <b>Tiny Isaac</b> 👋<br><br>I know AeroCRS GO7 inside out. Ask me anything, use the shortcuts, or browse all topics.";
+  body.appendChild(bub);
+  const browseBtn=document.createElement('div');
+  browseBtn.style.cssText='margin:9px 0 6px;padding:9px 14px;background:#0a84ff;color:#fff;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;text-align:center;';
+  browseBtn.textContent='🗂  Browse all topics';
+  browseBtn.onclick=()=>showTopicBrowser();
+  body.appendChild(browseBtn);
   body.appendChild(buildChips([
     ['✈ Create destination','How do I create a new destination?'],
-    ['🏷 Create a class','How do I create a class?'],
-    ['💰 Create a fare','How do I create a fare?'],
-    ['⚡ Create flight series','How do I create a flight series?'],
+    ['🏷 Create class','How do I create a class?'],
+    ['💰 Create fare','How do I create a fare?'],
+    ['⚡ Create flight','How do I create a flight series?'],
     ['📋 One-way booking','How do I book a one-way flight?'],
-    ['🔄 Roundtrip booking','How do I book a roundtrip?'],
-    ['✂ Split a PNR','How do I split a PNR?'],
+    ['🔄 Roundtrip','How do I book a roundtrip?'],
+    ['✂ Split PNR','How do I split a PNR?'],
     ['✕ Cancel & refund','How do I cancel and refund?'],
-    ['❓ Booking interval','What is the booking interval?'],
     ['🔍 AVL not showing','Why is my flight not showing in AVL?'],
-    ['📊 Fare types','Explain the 3 fare types'],
-    ['💳 Payment options','What payment options are available?'],
-    ['📋 Check-in','How do I do check-in?'],
-    ['📈 Dashboard','What does the dashboard show?'],
-    ['🏷 All class fields','Explain all the fields in the class screen'],
-    ['✈ Service Load','What is a Service Load?'],
+    ['⚙️ Override logic','What overrides what in AeroCRS?'],
+    ['🔑 Permissions','Explain user permissions and the 4-checkbox logic'],
+    ['📊 Reports','Explain all the report types'],
   ]));
-  const wav=document.createElement('div');wav.className='av';wav.textContent='AI';
-  w.appendChild(wav);w.appendChild(body);msgsEl.appendChild(w);scrollBottom();
+  w.appendChild(av);w.appendChild(body);msgsEl.appendChild(w);scrollBottom();
 }
 
 showWelcome();
