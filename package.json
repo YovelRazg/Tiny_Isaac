@@ -1,0 +1,11 @@
+{
+  "name": "tiny-isaac-workspace",
+  "private": true,
+  "scripts": {
+    "dev": "npm run dev --prefix pss-bot-5",
+    "dev:server": "npm run dev:server --prefix pss-bot-5",
+    "show": "npm run show --prefix pss-bot-5",
+    "build": "npm run build --prefix pss-bot-5",
+    "preview": "npm run preview --prefix pss-bot-5"
+  }
+}
